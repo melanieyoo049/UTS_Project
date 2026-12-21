@@ -44,17 +44,6 @@ export default function CatalogScreen() {
   const theme = useTheme();
   const router = useRouter();
 
-  const loadCategories = useCallback(async () => {
-    try {
-      const res = await getCategories();
-      if (res.success && Array.isArray(res.data)) {
-        setCategories(['Semua', ...res.data]);
-      }
-    } catch {
-      // Categories remain at default ['Semua'] if server is temporarily unreachable.
-    }
-  }, []);
-
   const loadBooks = useCallback(
     async (isRefresh = false) => {
       try {
@@ -87,8 +76,25 @@ export default function CatalogScreen() {
   );
 
   useEffect(() => {
-    loadCategories();
-  }, [loadCategories]);
+    let active = true;
+
+    async function fetchCategories() {
+      try {
+        const res = await getCategories();
+        if (active && res.success && Array.isArray(res.data)) {
+          setCategories(['Semua', ...res.data]);
+        }
+      } catch {
+        // Categories remain at default ['Semua'] if server is temporarily unreachable.
+      }
+    }
+
+    void fetchCategories();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {

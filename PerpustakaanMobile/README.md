@@ -1,56 +1,64 @@
-# Welcome to your Expo app 👋
+# Perpustakaan Mobile (Expo / React Native)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplikasi mobile untuk Sistem Manajemen Perpustakaan berbasis **Expo SDK 58**, **Expo Router**, dan **TypeScript** yang terhubung ke REST API backend `base_server`.
 
-## Get started
+## ✨ Fitur Utama
 
-1. Install dependencies
+### Pengunjung (Member)
+- **Autentikasi**: Login, registrasi akun baru, dan persistensi sesi dengan `AsyncStorage`.
+- **Katalog Buku**: Pencarian (debounce), filter kategori, pull-to-refresh, modal detail buku, dan peminjaman dengan catatan.
+- **Pinjaman Saya**: Daftar buku yang sedang dipinjam, riwayat pengembalian, serta perhitungan estimasi denda keterlambatan (`Rp 1.000 / hari`).
 
+### Administrator
+- **Panel Buku (CRUD)**: Tambah, edit, cari, dan hapus data buku beserta stok & cover.
+- **Panel Pinjaman**: Pantau semua transaksi, ringkasan statistik (total, dipinjam, terlambat, denda aktif), filter status, verifikasi pengembalian, dan **Export CSV** (unduh langsung di web, share sheet di Android/iOS).
+- **Panel Anggota**: Daftar pengguna terdaftar dengan statistik, pencarian, dan filter peran (`Anggota` / `Admin`).
+
+## 🚀 Cara Menjalankan
+
+1. Pastikan backend `base_server` sudah aktif (default di port `3000`).
+2. Masuk ke folder `PerpustakaanMobile` dan install dependencies:
    ```bash
+   cd PerpustakaanMobile
    npm install
    ```
+3. Salin `.env.example` menjadi `.env`, lalu sesuaikan `EXPO_PUBLIC_API_URL`:
+   ```env
+   # Web / iOS Simulator
+   EXPO_PUBLIC_API_URL=http://localhost:3000/api
 
-2. Start the app
+   # Android Emulator
+   EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/api
 
+   # HP fisik (ganti dengan IP LAN komputer kamu)
+   EXPO_PUBLIC_API_URL=http://192.168.1.10:3000/api
+   ```
+4. Jalankan Expo:
    ```bash
    npx expo start
    ```
+   Atau langsung ke target tertentu: `npm run web`, `npm run android`, `npm run ios`.
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## 🧪 Pemeriksaan Kode
 
 ```bash
-npm run reset-project
+npx tsc --noEmit
+npx expo lint
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## 📁 Struktur Penting
 
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```text
+src/
+├── app/
+│   ├── _layout.tsx        # Root layout & AuthProvider
+│   ├── index.tsx          # Katalog & peminjaman buku
+│   ├── borrowings.tsx     # Pinjaman saya & estimasi denda
+│   ├── admin.tsx          # Panel Admin (Buku, Pinjaman, Anggota)
+│   └── account.tsx        # Login, register, dan profil
+├── components/
+│   └── admin/             # AdminBooksSection, AdminBorrowingsSection, AdminMembersSection
+├── context/AuthContext.tsx
+├── services/api.ts        # Klien REST API backend
+└── utils/fine.ts          # Helper kalkulasi denda & format Rupiah
+```

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -17,14 +17,10 @@ interface BookCoverProps {
  * Renders a book cover image with a clean fallback placeholder when missing or failed to load.
  */
 export function BookCover({ url, title, style, compact = false }: BookCoverProps) {
-  const [hasError, setHasError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const theme = useTheme();
 
-  useEffect(() => {
-    setHasError(false);
-  }, [url]);
-
-  if (!url || hasError) {
+  if (!url || failedUrl === url) {
     return (
       <View
         style={[
@@ -55,7 +51,7 @@ export function BookCover({ url, title, style, compact = false }: BookCoverProps
         source={{ uri: url }}
         contentFit="cover"
         style={styles.image}
-        onError={() => setHasError(true)}
+        onError={() => setFailedUrl(url)}
       />
     </View>
   );

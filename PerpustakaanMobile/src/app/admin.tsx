@@ -12,6 +12,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdminBooksSection } from '@/components/admin/AdminBooksSection';
+import { AdminBorrowingsSection } from '@/components/admin/AdminBorrowingsSection';
+import { AdminMembersSection } from '@/components/admin/AdminMembersSection';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -133,31 +135,10 @@ export default function AdminScreen() {
 
           {activeTab === 'books' ? (
             <AdminBooksSection token={token} />
+          ) : activeTab === 'borrowings' ? (
+            <AdminBorrowingsSection token={token} />
           ) : (
-            <View
-              style={[
-                styles.placeholderCard,
-                {
-                  backgroundColor: theme.backgroundElement,
-                  borderColor: theme.backgroundSelected,
-                },
-              ]}>
-              <SymbolView
-                name={
-                  activeTab === 'borrowings'
-                    ? { ios: 'book.closed', android: 'menu_book', web: 'menu_book' }
-                    : { ios: 'person.2', android: 'group', web: 'group' }
-                }
-                tintColor={theme.textSecondary}
-                size={30}
-              />
-              <ThemedText type="smallBold">
-                {activeTab === 'borrowings' ? 'Kelola Peminjaman' : 'Daftar Anggota'}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.guardDesc}>
-                Bagian ini akan kita bangun berikutnya di Tahap 5.
-              </ThemedText>
-            </View>
+            <AdminMembersSection token={token} />
           )}
         </ScrollView>
       </SafeAreaView>
@@ -224,13 +205,6 @@ const styles = StyleSheet.create({
   segmentText: {
     fontSize: 13,
     fontWeight: '700',
-  },
-  placeholderCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: Spacing.four,
-    alignItems: 'center',
-    gap: 8,
   },
   guardCard: {
     width: '100%',

@@ -101,8 +101,40 @@ export function AdminBooksSection({ token }: AdminBooksSectionProps) {
   }, []);
 
   useEffect(() => {
-    loadBooks();
-  }, [loadBooks]);
+    let active = true;
+
+    async function fetchInitial() {
+      try {
+        const res = await getBooks();
+        if (!active) return;
+        if (res.success && Array.isArray(res.data)) {
+          setBooks(res.data);
+        } else {
+          setMessage({
+            type: 'error',
+            text: res.message || 'Gagal memuat daftar buku.',
+          });
+        }
+      } catch {
+        if (active) {
+          setMessage({
+            type: 'error',
+            text: 'Tidak dapat terhubung ke server.',
+          });
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    void fetchInitial();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const normalizedQuery = search.trim().toLowerCase();
   const filteredBooks = normalizedQuery
