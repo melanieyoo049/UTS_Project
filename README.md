@@ -95,7 +95,7 @@ UTS_Project/
 ## 🔑 Akun Demo (Default Seeding)
 - **Akun Admin:**
   - Username: `admin`
-  - Password: `adminpassword123`
+  - Password: `admin123`
 - **Akun Member:**
-  - Username: `melani`
-  - Password: `melanipassword123`
+  - Username: `melanie`
+  - Password: `member123`

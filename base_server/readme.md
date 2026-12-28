@@ -79,6 +79,6 @@ Server akan berjalan di `http://localhost:3000`. Database SQLite beserta akun de
 
 ## Default Akun Bawaan (Seeding)
 - **Admin**:
-  - Username: `admin` | Password: `adminpassword123`
+  - Username: `admin` | Password: `admin123`
 - **Member**:
-  - Username: `melani` | Password: `melanipassword123`
+  - Username: `melanie` | Password: `member123`
