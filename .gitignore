@@ -15,6 +15,15 @@ node_modules/
 dist/
 build/
 **/dist/
+**/bin/
+**/obj/
+
+# .NET / Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
 
 # Logs & Debug
 npm-debug.log*
