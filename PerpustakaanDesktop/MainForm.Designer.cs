@@ -2,15 +2,72 @@ namespace PerpustakaanDesktop;
 
 partial class MainForm
 {
-    /// <summary>
-    ///  Required designer variable.
-    /// </summary>
     private System.ComponentModel.IContainer components = null!;
 
-    /// <summary>
-    ///  Clean up any resources being used.
-    /// </summary>
-    /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
+    // Header & Inline Auth
+    private System.Windows.Forms.Panel pnlHeader = null!;
+    private System.Windows.Forms.Label lblAppTitle = null!;
+    private System.Windows.Forms.Label lblAppSubtitle = null!;
+    private System.Windows.Forms.Panel pnlLoginInline = null!;
+    private System.Windows.Forms.Label lblUsername = null!;
+    private System.Windows.Forms.TextBox txtUsername = null!;
+    private System.Windows.Forms.Label lblPassword = null!;
+    private System.Windows.Forms.TextBox txtPassword = null!;
+    private System.Windows.Forms.Button btnLogin = null!;
+    private System.Windows.Forms.Panel pnlSessionInline = null!;
+    private System.Windows.Forms.Label lblUserBadge = null!;
+    private System.Windows.Forms.Button btnLogout = null!;
+
+    // Main Single-Screen Workspace (Master Left | Detail+Form Right)
+    private System.Windows.Forms.TableLayoutPanel tlpWorkspace = null!;
+
+    // Left Panel: Master Catalog Table
+    private System.Windows.Forms.Panel pnlMasterCard = null!;
+    private System.Windows.Forms.Label lblCatalogHeading = null!;
+    private System.Windows.Forms.Label lblBookCount = null!;
+    private System.Windows.Forms.Panel pnlToolbar = null!;
+    private System.Windows.Forms.TextBox txtSearch = null!;
+    private System.Windows.Forms.ComboBox cmbFilterCategory = null!;
+    private System.Windows.Forms.Button btnRefresh = null!;
+    private System.Windows.Forms.DataGridView dgvBooks = null!;
+
+    // Right Panel: Detail Preview & Inline CRUD Form
+    private System.Windows.Forms.Panel pnlDetailCard = null!;
+    private System.Windows.Forms.Panel pnlDetailScroll = null!;
+    private System.Windows.Forms.Label lblDetailHeading = null!;
+    private System.Windows.Forms.Label lblModeBadge = null!;
+    private System.Windows.Forms.Panel pnlPreviewBox = null!;
+    private System.Windows.Forms.PictureBox picCover = null!;
+    private System.Windows.Forms.Label lblPreviewId = null!;
+    private System.Windows.Forms.Label lblPreviewTitle = null!;
+    private System.Windows.Forms.Label lblPreviewMeta = null!;
+    private System.Windows.Forms.Label lblPreviewStock = null!;
+
+    private System.Windows.Forms.Label lblTitleField = null!;
+    private System.Windows.Forms.TextBox txtTitle = null!;
+    private System.Windows.Forms.Label lblAuthorField = null!;
+    private System.Windows.Forms.TextBox txtAuthor = null!;
+    private System.Windows.Forms.Label lblCategoryField = null!;
+    private System.Windows.Forms.ComboBox cmbCategory = null!;
+    private System.Windows.Forms.Label lblStockField = null!;
+    private System.Windows.Forms.NumericUpDown numStock = null!;
+    private System.Windows.Forms.Label lblCoverField = null!;
+    private System.Windows.Forms.TextBox txtCoverUrl = null!;
+    private System.Windows.Forms.Label lblDescriptionField = null!;
+    private System.Windows.Forms.TextBox txtDescription = null!;
+
+    private System.Windows.Forms.Panel pnlActions = null!;
+    private System.Windows.Forms.Button btnAdd = null!;
+    private System.Windows.Forms.Button btnUpdate = null!;
+    private System.Windows.Forms.Button btnDelete = null!;
+    private System.Windows.Forms.Button btnClear = null!;
+    private System.Windows.Forms.Label lblAuthHint = null!;
+
+    // Bottom Status Bar
+    private System.Windows.Forms.Panel pnlStatusBar = null!;
+    private System.Windows.Forms.Label lblStatus = null!;
+    private System.Windows.Forms.Label lblApiEndpoint = null!;
+
     protected override void Dispose(bool disposing)
     {
         if (disposing && (components != null))
@@ -22,18 +79,735 @@ partial class MainForm
 
     #region Windows Form Designer generated code
 
-    /// <summary>
-    ///  Required method for Designer support - do not modify
-    ///  the contents of this method with the code editor.
-    /// </summary>
     private void InitializeComponent()
     {
         this.components = new System.ComponentModel.Container();
+
+        // Colors matching Perpustakaan theme (Slate + Emerald)
+        var slate900 = System.Drawing.Color.FromArgb(15, 23, 42);
+        var slate800 = System.Drawing.Color.FromArgb(30, 41, 59);
+        var slate700 = System.Drawing.Color.FromArgb(51, 65, 85);
+        var slate600 = System.Drawing.Color.FromArgb(71, 85, 105);
+        var slate500 = System.Drawing.Color.FromArgb(100, 116, 139);
+        var slate200 = System.Drawing.Color.FromArgb(226, 232, 240);
+        var slate100 = System.Drawing.Color.FromArgb(241, 245, 249);
+        var emerald500 = System.Drawing.Color.FromArgb(16, 185, 129);
+        var sky600 = System.Drawing.Color.FromArgb(2, 132, 199);
+        var rose600 = System.Drawing.Color.FromArgb(225, 29, 72);
+        var amber400 = System.Drawing.Color.FromArgb(251, 191, 36);
+
+        var fontRegular = new System.Drawing.Font("Segoe UI", 9.5F, System.Drawing.FontStyle.Regular);
+        var fontSmall = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Regular);
+        var fontLabel = new System.Drawing.Font("Segoe UI", 8.5F, System.Drawing.FontStyle.Bold);
+        var fontButton = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+        var fontSection = new System.Drawing.Font("Segoe UI", 11F, System.Drawing.FontStyle.Bold);
+        var fontTitle = new System.Drawing.Font("Segoe UI", 14F, System.Drawing.FontStyle.Bold);
+
+        // =====================================================================
+        // HEADER BAR (Title + Inline Login/Session — NO Pop-up Form)
+        // =====================================================================
+        this.pnlHeader = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Top,
+            Height = 72,
+            BackColor = slate900,
+            Padding = new System.Windows.Forms.Padding(20, 10, 20, 10)
+        };
+
+        this.lblAppTitle = new System.Windows.Forms.Label
+        {
+            Text = "Perpustakaan Desktop",
+            ForeColor = System.Drawing.Color.White,
+            Font = fontTitle,
+            AutoSize = true,
+            Location = new System.Drawing.Point(20, 12)
+        };
+
+        this.lblAppSubtitle = new System.Windows.Forms.Label
+        {
+            Text = "Single-Screen Workspace • REST API Client",
+            ForeColor = emerald500,
+            Font = fontSmall,
+            AutoSize = true,
+            Location = new System.Drawing.Point(22, 41)
+        };
+
+        this.pnlLoginInline = new System.Windows.Forms.Panel
+        {
+            Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right,
+            Size = new System.Drawing.Size(490, 50),
+            Location = new System.Drawing.Point(690, 11),
+            BackColor = System.Drawing.Color.Transparent
+        };
+
+        this.lblUsername = new System.Windows.Forms.Label
+        {
+            Text = "Username / Email",
+            ForeColor = slate200,
+            Font = fontSmall,
+            AutoSize = true,
+            Location = new System.Drawing.Point(0, 2)
+        };
+
+        this.txtUsername = new System.Windows.Forms.TextBox
+        {
+            Location = new System.Drawing.Point(0, 20),
+            Size = new System.Drawing.Size(185, 25),
+            Font = fontRegular,
+            PlaceholderText = "admin"
+        };
+
+        this.lblPassword = new System.Windows.Forms.Label
+        {
+            Text = "Password",
+            ForeColor = slate200,
+            Font = fontSmall,
+            AutoSize = true,
+            Location = new System.Drawing.Point(195, 2)
+        };
+
+        this.txtPassword = new System.Windows.Forms.TextBox
+        {
+            Location = new System.Drawing.Point(195, 20),
+            Size = new System.Drawing.Size(175, 25),
+            Font = fontRegular,
+            UseSystemPasswordChar = true,
+            PlaceholderText = "••••••••"
+        };
+
+        this.btnLogin = new System.Windows.Forms.Button
+        {
+            Text = "Masuk Admin",
+            Location = new System.Drawing.Point(380, 18),
+            Size = new System.Drawing.Size(110, 29),
+            BackColor = emerald500,
+            ForeColor = slate900,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Cursor = System.Windows.Forms.Cursors.Hand
+        };
+        this.btnLogin.FlatAppearance.BorderSize = 0;
+
+        this.pnlLoginInline.Controls.Add(this.lblUsername);
+        this.pnlLoginInline.Controls.Add(this.txtUsername);
+        this.pnlLoginInline.Controls.Add(this.lblPassword);
+        this.pnlLoginInline.Controls.Add(this.txtPassword);
+        this.pnlLoginInline.Controls.Add(this.btnLogin);
+
+        this.pnlSessionInline = new System.Windows.Forms.Panel
+        {
+            Anchor = System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right,
+            Size = new System.Drawing.Size(360, 42),
+            Location = new System.Drawing.Point(820, 15),
+            BackColor = System.Drawing.Color.Transparent,
+            Visible = false
+        };
+
+        this.lblUserBadge = new System.Windows.Forms.Label
+        {
+            Text = "Admin: -",
+            ForeColor = amber400,
+            BackColor = slate800,
+            Font = fontButton,
+            TextAlign = System.Drawing.ContentAlignment.MiddleCenter,
+            Location = new System.Drawing.Point(0, 6),
+            Size = new System.Drawing.Size(250, 30)
+        };
+
+        this.btnLogout = new System.Windows.Forms.Button
+        {
+            Text = "Keluar",
+            Location = new System.Drawing.Point(260, 6),
+            Size = new System.Drawing.Size(96, 30),
+            BackColor = slate700,
+            ForeColor = System.Drawing.Color.White,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Cursor = System.Windows.Forms.Cursors.Hand
+        };
+        this.btnLogout.FlatAppearance.BorderSize = 0;
+
+        this.pnlSessionInline.Controls.Add(this.lblUserBadge);
+        this.pnlSessionInline.Controls.Add(this.btnLogout);
+
+        this.pnlHeader.Controls.Add(this.lblAppTitle);
+        this.pnlHeader.Controls.Add(this.lblAppSubtitle);
+        this.pnlHeader.Controls.Add(this.pnlLoginInline);
+        this.pnlHeader.Controls.Add(this.pnlSessionInline);
+
+        // =====================================================================
+        // BOTTOM STATUS BAR
+        // =====================================================================
+        this.pnlStatusBar = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Bottom,
+            Height = 32,
+            BackColor = slate900,
+            Padding = new System.Windows.Forms.Padding(16, 6, 16, 6)
+        };
+
+        this.lblStatus = new System.Windows.Forms.Label
+        {
+            Text = "Siap digunakan. Masuk sebagai Admin untuk menambah, mengubah, atau menghapus buku.",
+            ForeColor = slate200,
+            Font = fontSmall,
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        };
+
+        this.lblApiEndpoint = new System.Windows.Forms.Label
+        {
+            Text = "API: http://localhost:3000/api",
+            ForeColor = slate500,
+            Font = fontSmall,
+            Dock = System.Windows.Forms.DockStyle.Right,
+            Width = 260,
+            TextAlign = System.Drawing.ContentAlignment.MiddleRight
+        };
+
+        this.pnlStatusBar.Controls.Add(this.lblStatus);
+        this.pnlStatusBar.Controls.Add(this.lblApiEndpoint);
+
+        // =====================================================================
+        // WORKSPACE (2 Columns: Left Master Table | Right Detail + CRUD Form)
+        // =====================================================================
+        this.tlpWorkspace = new System.Windows.Forms.TableLayoutPanel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            ColumnCount = 2,
+            RowCount = 1,
+            BackColor = slate100,
+            Padding = new System.Windows.Forms.Padding(16)
+        };
+        this.tlpWorkspace.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+        this.tlpWorkspace.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 440F));
+        this.tlpWorkspace.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+
+        // ---------------------------------------------------------------------
+        // LEFT: MASTER CATALOG CARD
+        // ---------------------------------------------------------------------
+        this.pnlMasterCard = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            BackColor = System.Drawing.Color.White,
+            Margin = new System.Windows.Forms.Padding(0, 0, 12, 0),
+            Padding = new System.Windows.Forms.Padding(16),
+            BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+        };
+
+        var pnlMasterHeader = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Top,
+            Height = 32
+        };
+
+        this.lblCatalogHeading = new System.Windows.Forms.Label
+        {
+            Text = "Katalog Buku Perpustakaan",
+            ForeColor = slate900,
+            Font = fontSection,
+            Dock = System.Windows.Forms.DockStyle.Left,
+            Width = 280,
+            TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        };
+
+        this.lblBookCount = new System.Windows.Forms.Label
+        {
+            Text = "0 judul • 0 stok",
+            ForeColor = slate500,
+            Font = fontSmall,
+            Dock = System.Windows.Forms.DockStyle.Right,
+            Width = 220,
+            TextAlign = System.Drawing.ContentAlignment.MiddleRight
+        };
+
+        pnlMasterHeader.Controls.Add(this.lblCatalogHeading);
+        pnlMasterHeader.Controls.Add(this.lblBookCount);
+
+        this.pnlToolbar = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Top,
+            Height = 46,
+            Padding = new System.Windows.Forms.Padding(0, 8, 0, 8)
+        };
+
+        var tlpToolbar = new System.Windows.Forms.TableLayoutPanel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            ColumnCount = 3,
+            RowCount = 1
+        };
+        tlpToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 58F));
+        tlpToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 42F));
+        tlpToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 108F));
+        tlpToolbar.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+
+        this.txtSearch = new System.Windows.Forms.TextBox
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            Font = fontRegular,
+            Margin = new System.Windows.Forms.Padding(0, 2, 8, 0),
+            PlaceholderText = "Cari judul atau penulis..."
+        };
+
+        this.cmbFilterCategory = new System.Windows.Forms.ComboBox
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList,
+            Font = fontRegular,
+            Margin = new System.Windows.Forms.Padding(0, 1, 8, 0)
+        };
+        this.cmbFilterCategory.Items.Add("Semua Kategori");
+        this.cmbFilterCategory.SelectedIndex = 0;
+
+        this.btnRefresh = new System.Windows.Forms.Button
+        {
+            Text = "Segarkan",
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            BackColor = slate800,
+            ForeColor = System.Drawing.Color.White,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Margin = new System.Windows.Forms.Padding(0),
+            Cursor = System.Windows.Forms.Cursors.Hand
+        };
+        this.btnRefresh.FlatAppearance.BorderSize = 0;
+
+        tlpToolbar.Controls.Add(this.txtSearch, 0, 0);
+        tlpToolbar.Controls.Add(this.cmbFilterCategory, 1, 0);
+        tlpToolbar.Controls.Add(this.btnRefresh, 2, 0);
+        this.pnlToolbar.Controls.Add(tlpToolbar);
+
+        this.dgvBooks = new System.Windows.Forms.DataGridView
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false,
+            AllowUserToResizeRows = false,
+            AutoGenerateColumns = false,
+            AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill,
+            BackgroundColor = System.Drawing.Color.White,
+            BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle,
+            CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal,
+            ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None,
+            ColumnHeadersHeight = 36,
+            ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+            EnableHeadersVisualStyles = false,
+            GridColor = slate200,
+            MultiSelect = false,
+            ReadOnly = true,
+            RowHeadersVisible = false,
+            SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect
+        };
+        this.dgvBooks.RowTemplate.Height = 34;
+
+        this.dgvBooks.ColumnHeadersDefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle
+        {
+            BackColor = slate800,
+            ForeColor = System.Drawing.Color.White,
+            Font = fontLabel,
+            SelectionBackColor = slate800,
+            SelectionForeColor = System.Drawing.Color.White,
+            Padding = new System.Windows.Forms.Padding(6, 0, 6, 0)
+        };
+
+        this.dgvBooks.DefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle
+        {
+            BackColor = System.Drawing.Color.White,
+            ForeColor = slate900,
+            Font = fontRegular,
+            SelectionBackColor = System.Drawing.Color.FromArgb(209, 250, 229),
+            SelectionForeColor = slate900,
+            Padding = new System.Windows.Forms.Padding(6, 0, 6, 0)
+        };
+
+        this.dgvBooks.AlternatingRowsDefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle
+        {
+            BackColor = System.Drawing.Color.FromArgb(248, 250, 252)
+        };
+
+        var colId = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colId",
+            HeaderText = "ID",
+            DataPropertyName = "Id",
+            FillWeight = 12F,
+            MinimumWidth = 45
+        };
+        var colTitle = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colTitle",
+            HeaderText = "Judul Buku",
+            DataPropertyName = "Title",
+            FillWeight = 36F
+        };
+        var colAuthor = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colAuthor",
+            HeaderText = "Penulis",
+            DataPropertyName = "Author",
+            FillWeight = 22F
+        };
+        var colCategory = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colCategory",
+            HeaderText = "Kategori",
+            DataPropertyName = "Category",
+            FillWeight = 20F
+        };
+        var colStock = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colStock",
+            HeaderText = "Stok",
+            DataPropertyName = "Stock",
+            FillWeight = 10F,
+            MinimumWidth = 52
+        };
+        colStock.DefaultCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+        colStock.HeaderCell.Style.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+
+        this.dgvBooks.Columns.AddRange(colId, colTitle, colAuthor, colCategory, colStock);
+
+        // Add in reverse docking order so Fill occupies remaining space below Top panels
+        this.pnlMasterCard.Controls.Add(this.dgvBooks);
+        this.pnlMasterCard.Controls.Add(this.pnlToolbar);
+        this.pnlMasterCard.Controls.Add(pnlMasterHeader);
+
+        // ---------------------------------------------------------------------
+        // RIGHT: DETAIL PREVIEW + INLINE CRUD FORM CARD
+        // ---------------------------------------------------------------------
+        this.pnlDetailCard = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            BackColor = System.Drawing.Color.White,
+            Margin = new System.Windows.Forms.Padding(0),
+            BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+        };
+
+        this.pnlDetailScroll = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            AutoScroll = true,
+            Padding = new System.Windows.Forms.Padding(16)
+        };
+
+        int w = 382;
+        int y = 12;
+
+        this.lblDetailHeading = new System.Windows.Forms.Label
+        {
+            Text = "Detail & Form Buku",
+            ForeColor = slate900,
+            Font = fontSection,
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(220, 26)
+        };
+
+        this.lblModeBadge = new System.Windows.Forms.Label
+        {
+            Text = "Mode Tambah",
+            ForeColor = System.Drawing.Color.FromArgb(6, 95, 70),
+            BackColor = System.Drawing.Color.FromArgb(209, 250, 229),
+            Font = fontSmall,
+            TextAlign = System.Drawing.ContentAlignment.MiddleCenter,
+            Location = new System.Drawing.Point(272, y + 2),
+            Size = new System.Drawing.Size(126, 22)
+        };
+        y += 34;
+
+        // Detail Preview Box (PictureBox + Summary)
+        this.pnlPreviewBox = new System.Windows.Forms.Panel
+        {
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 120),
+            BackColor = System.Drawing.Color.FromArgb(248, 250, 252),
+            BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+        };
+
+        this.picCover = new System.Windows.Forms.PictureBox
+        {
+            Location = new System.Drawing.Point(8, 8),
+            Size = new System.Drawing.Size(76, 102),
+            SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom,
+            BackColor = slate200,
+            BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+        };
+
+        this.lblPreviewId = new System.Windows.Forms.Label
+        {
+            Text = "ID: Belum dipilih",
+            ForeColor = slate500,
+            Font = fontSmall,
+            Location = new System.Drawing.Point(94, 10),
+            Size = new System.Drawing.Size(276, 18)
+        };
+
+        this.lblPreviewTitle = new System.Windows.Forms.Label
+        {
+            Text = "Pilih buku di tabel kiri",
+            ForeColor = slate900,
+            Font = fontButton,
+            Location = new System.Drawing.Point(94, 30),
+            Size = new System.Drawing.Size(276, 36)
+        };
+
+        this.lblPreviewMeta = new System.Windows.Forms.Label
+        {
+            Text = "atau isi form untuk menambah buku baru.",
+            ForeColor = slate600,
+            Font = fontSmall,
+            Location = new System.Drawing.Point(94, 68),
+            Size = new System.Drawing.Size(276, 20)
+        };
+
+        this.lblPreviewStock = new System.Windows.Forms.Label
+        {
+            Text = "Stok: -",
+            ForeColor = slate700,
+            Font = fontLabel,
+            Location = new System.Drawing.Point(94, 90),
+            Size = new System.Drawing.Size(276, 20)
+        };
+
+        this.pnlPreviewBox.Controls.Add(this.picCover);
+        this.pnlPreviewBox.Controls.Add(this.lblPreviewId);
+        this.pnlPreviewBox.Controls.Add(this.lblPreviewTitle);
+        this.pnlPreviewBox.Controls.Add(this.lblPreviewMeta);
+        this.pnlPreviewBox.Controls.Add(this.lblPreviewStock);
+        y += 132;
+
+        // Form Fields
+        this.lblTitleField = new System.Windows.Forms.Label
+        {
+            Text = "Judul Buku *",
+            ForeColor = slate700,
+            Font = fontLabel,
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 18)
+        };
+        y += 19;
+
+        this.txtTitle = new System.Windows.Forms.TextBox
+        {
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 26),
+            Font = fontRegular,
+            PlaceholderText = "Contoh: Filosofi Teras"
+        };
+        y += 33;
+
+        this.lblAuthorField = new System.Windows.Forms.Label
+        {
+            Text = "Penulis / Pengarang *",
+            ForeColor = slate700,
+            Font = fontLabel,
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 18)
+        };
+        y += 19;
+
+        this.txtAuthor = new System.Windows.Forms.TextBox
+        {
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 26),
+            Font = fontRegular,
+            PlaceholderText = "Nama penulis"
+        };
+        y += 33;
+
+        // Category + Stock side by side
+        this.lblCategoryField = new System.Windows.Forms.Label
+        {
+            Text = "Kategori *",
+            ForeColor = slate700,
+            Font = fontLabel,
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(270, 18)
+        };
+
+        this.lblStockField = new System.Windows.Forms.Label
+        {
+            Text = "Stok *",
+            ForeColor = slate700,
+            Font = fontLabel,
+            Location = new System.Drawing.Point(300, y),
+            Size = new System.Drawing.Size(98, 18)
+        };
+        y += 19;
+
+        this.cmbCategory = new System.Windows.Forms.ComboBox
+        {
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(272, 26),
+            Font = fontRegular,
+            DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDown
+        };
+
+        this.numStock = new System.Windows.Forms.NumericUpDown
+        {
+            Location = new System.Drawing.Point(300, y),
+            Size = new System.Drawing.Size(98, 26),
+            Font = fontRegular,
+            Minimum = 0,
+            Maximum = 9999,
+            Value = 1
+        };
+        y += 34;
+
+        this.lblCoverField = new System.Windows.Forms.Label
+        {
+            Text = "URL Cover Buku (Opsional)",
+            ForeColor = slate700,
+            Font = fontLabel,
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 18)
+        };
+        y += 19;
+
+        this.txtCoverUrl = new System.Windows.Forms.TextBox
+        {
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 26),
+            Font = fontRegular,
+            PlaceholderText = "https://..."
+        };
+        y += 33;
+
+        this.lblDescriptionField = new System.Windows.Forms.Label
+        {
+            Text = "Sinopsis / Deskripsi",
+            ForeColor = slate700,
+            Font = fontLabel,
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 18)
+        };
+        y += 19;
+
+        this.txtDescription = new System.Windows.Forms.TextBox
+        {
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 72),
+            Font = fontRegular,
+            Multiline = true,
+            ScrollBars = System.Windows.Forms.ScrollBars.Vertical,
+            PlaceholderText = "Ringkasan singkat isi buku..."
+        };
+        y += 84;
+
+        // Action Buttons (2x2 Grid)
+        this.pnlActions = new System.Windows.Forms.Panel
+        {
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 78)
+        };
+
+        this.btnAdd = new System.Windows.Forms.Button
+        {
+            Text = "+ Tambah Buku",
+            Location = new System.Drawing.Point(0, 0),
+            Size = new System.Drawing.Size(186, 35),
+            BackColor = emerald500,
+            ForeColor = slate900,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Cursor = System.Windows.Forms.Cursors.Hand
+        };
+        this.btnAdd.FlatAppearance.BorderSize = 0;
+
+        this.btnUpdate = new System.Windows.Forms.Button
+        {
+            Text = "Simpan Update",
+            Location = new System.Drawing.Point(196, 0),
+            Size = new System.Drawing.Size(186, 35),
+            BackColor = sky600,
+            ForeColor = System.Drawing.Color.White,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Cursor = System.Windows.Forms.Cursors.Hand
+        };
+        this.btnUpdate.FlatAppearance.BorderSize = 0;
+
+        this.btnDelete = new System.Windows.Forms.Button
+        {
+            Text = "Hapus Buku",
+            Location = new System.Drawing.Point(0, 42),
+            Size = new System.Drawing.Size(186, 35),
+            BackColor = rose600,
+            ForeColor = System.Drawing.Color.White,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Cursor = System.Windows.Forms.Cursors.Hand
+        };
+        this.btnDelete.FlatAppearance.BorderSize = 0;
+
+        this.btnClear = new System.Windows.Forms.Button
+        {
+            Text = "Bersihkan Form",
+            Location = new System.Drawing.Point(196, 42),
+            Size = new System.Drawing.Size(186, 35),
+            BackColor = slate600,
+            ForeColor = System.Drawing.Color.White,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Cursor = System.Windows.Forms.Cursors.Hand
+        };
+        this.btnClear.FlatAppearance.BorderSize = 0;
+
+        this.pnlActions.Controls.Add(this.btnAdd);
+        this.pnlActions.Controls.Add(this.btnUpdate);
+        this.pnlActions.Controls.Add(this.btnDelete);
+        this.pnlActions.Controls.Add(this.btnClear);
+        y += 84;
+
+        this.lblAuthHint = new System.Windows.Forms.Label
+        {
+            Text = "⚠ Masuk sebagai Admin di bar atas untuk mengaktifkan Tambah, Update, dan Hapus.",
+            ForeColor = System.Drawing.Color.FromArgb(180, 83, 9),
+            Font = fontSmall,
+            Location = new System.Drawing.Point(16, y),
+            Size = new System.Drawing.Size(w, 34)
+        };
+
+        this.pnlDetailScroll.Controls.AddRange(new System.Windows.Forms.Control[]
+        {
+            this.lblDetailHeading,
+            this.lblModeBadge,
+            this.pnlPreviewBox,
+            this.lblTitleField,
+            this.txtTitle,
+            this.lblAuthorField,
+            this.txtAuthor,
+            this.lblCategoryField,
+            this.lblStockField,
+            this.cmbCategory,
+            this.numStock,
+            this.lblCoverField,
+            this.txtCoverUrl,
+            this.lblDescriptionField,
+            this.txtDescription,
+            this.pnlActions,
+            this.lblAuthHint
+        });
+
+        this.pnlDetailCard.Controls.Add(this.pnlDetailScroll);
+
+        // Assemble Workspace
+        this.tlpWorkspace.Controls.Add(this.pnlMasterCard, 0, 0);
+        this.tlpWorkspace.Controls.Add(this.pnlDetailCard, 1, 0);
+
+        // =====================================================================
+        // FORM
+        // =====================================================================
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+        this.BackColor = slate100;
         this.ClientSize = new System.Drawing.Size(1200, 720);
-        this.MinimumSize = new System.Drawing.Size(1000, 620);
+        this.MinimumSize = new System.Drawing.Size(1020, 640);
         this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
         this.Text = "Sistem Manajemen Perpustakaan — Desktop";
+
+        this.Controls.Add(this.tlpWorkspace);
+        this.Controls.Add(this.pnlStatusBar);
+        this.Controls.Add(this.pnlHeader);
     }
 
     #endregion
