@@ -68,6 +68,11 @@ public class ApiService
         return SendJsonAsync<ApiResponse<User>>(HttpMethod.Get, "/auth/me", includeAuth: true);
     }
 
+    public Task<ApiResponse<List<User>>> GetUsersAsync()
+    {
+        return SendJsonAsync<ApiResponse<List<User>>>(HttpMethod.Get, "/auth/users", includeAuth: true);
+    }
+
     // --- Katalog Buku ---
 
     public Task<ApiResponse<List<string>>> GetCategoriesAsync()

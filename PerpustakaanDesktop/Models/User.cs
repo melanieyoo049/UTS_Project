@@ -23,4 +23,7 @@ public class User
     public string? CreatedAt { get; set; }
 
     public bool IsAdmin => string.Equals(Role, "admin", StringComparison.OrdinalIgnoreCase);
+
+    [JsonIgnore]
+    public string RoleText => IsAdmin ? "Admin" : "Member";
 }

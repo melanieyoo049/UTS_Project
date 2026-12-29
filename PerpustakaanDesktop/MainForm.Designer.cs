@@ -22,6 +22,18 @@ partial class MainForm
     private System.Windows.Forms.TabControl tabMain = null!;
     private System.Windows.Forms.TabPage tabCatalog = null!;
     private System.Windows.Forms.TabPage tabBorrowings = null!;
+    private System.Windows.Forms.TabPage tabMembers = null!;
+
+    // Tab 3: Daftar Member / Pengguna (Admin)
+    private System.Windows.Forms.Panel pnlMembersCard = null!;
+    private System.Windows.Forms.Label lblMembersHeading = null!;
+    private System.Windows.Forms.Label lblMembersSummary = null!;
+    private System.Windows.Forms.Label lblMembersAuthHint = null!;
+    private System.Windows.Forms.Panel pnlMembersToolbar = null!;
+    private System.Windows.Forms.TextBox txtSearchMember = null!;
+    private System.Windows.Forms.ComboBox cmbFilterMemberRole = null!;
+    private System.Windows.Forms.Button btnRefreshMembers = null!;
+    private System.Windows.Forms.DataGridView dgvMembers = null!;
 
     // Tab 2: Peminjaman & Pengembalian (Admin)
     private System.Windows.Forms.Panel pnlBorrowCard = null!;
@@ -1102,7 +1114,233 @@ partial class MainForm
         this.pnlBorrowCard.Controls.Add(pnlBorrowHeader);
 
         // =====================================================================
-        // TAB CONTROL (Katalog Buku | Peminjaman)
+        // TAB 3: DAFTAR MEMBER / PENGGUNA (ADMIN)
+        // =====================================================================
+        this.pnlMembersCard = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            BackColor = System.Drawing.Color.White,
+            Padding = new System.Windows.Forms.Padding(16),
+            BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+        };
+
+        var pnlMembersHeader = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Top,
+            Height = 32
+        };
+
+        this.lblMembersHeading = new System.Windows.Forms.Label
+        {
+            Text = "Daftar Pengguna & Member",
+            UseMnemonic = false,
+            ForeColor = slate900,
+            Font = fontSection,
+            Dock = System.Windows.Forms.DockStyle.Left,
+            Width = 320,
+            TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        };
+
+        this.lblMembersSummary = new System.Windows.Forms.Label
+        {
+            Text = "0 pengguna • 0 admin • 0 member",
+            ForeColor = slate500,
+            Font = fontSmall,
+            Dock = System.Windows.Forms.DockStyle.Right,
+            Width = 320,
+            TextAlign = System.Drawing.ContentAlignment.MiddleRight
+        };
+
+        pnlMembersHeader.Controls.Add(this.lblMembersHeading);
+        pnlMembersHeader.Controls.Add(this.lblMembersSummary);
+
+        this.lblMembersAuthHint = new System.Windows.Forms.Label
+        {
+            Text = "⚠ Masuk sebagai Admin di bar atas untuk melihat daftar pengguna & member.",
+            ForeColor = System.Drawing.Color.FromArgb(180, 83, 9),
+            Font = fontSmall,
+            Dock = System.Windows.Forms.DockStyle.Top,
+            Height = 24,
+            TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        };
+
+        this.pnlMembersToolbar = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Top,
+            Height = 46,
+            Padding = new System.Windows.Forms.Padding(0, 6, 0, 8)
+        };
+
+        var tlpMembersToolbar = new System.Windows.Forms.TableLayoutPanel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            ColumnCount = 4,
+            RowCount = 1
+        };
+        tlpMembersToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 320F));
+        tlpMembersToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 180F));
+        tlpMembersToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+        tlpMembersToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 116F));
+        tlpMembersToolbar.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+
+        this.txtSearchMember = new System.Windows.Forms.TextBox
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            Font = fontRegular,
+            Margin = new System.Windows.Forms.Padding(0, 3, 8, 0),
+            PlaceholderText = "Cari nama, username, atau email..."
+        };
+
+        this.cmbFilterMemberRole = new System.Windows.Forms.ComboBox
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList,
+            Font = fontRegular,
+            Margin = new System.Windows.Forms.Padding(0, 2, 8, 0)
+        };
+        this.cmbFilterMemberRole.Items.AddRange(new object[]
+        {
+            "Semua Peran",
+            "Admin",
+            "Member"
+        });
+        this.cmbFilterMemberRole.SelectedIndex = 0;
+
+        var pnlMembersSpacer = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill
+        };
+
+        this.btnRefreshMembers = new System.Windows.Forms.Button
+        {
+            Text = "Segarkan",
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            BackColor = slate800,
+            ForeColor = System.Drawing.Color.White,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Margin = new System.Windows.Forms.Padding(0),
+            Cursor = System.Windows.Forms.Cursors.Hand
+        };
+        this.btnRefreshMembers.FlatAppearance.BorderSize = 0;
+
+        tlpMembersToolbar.Controls.Add(this.txtSearchMember, 0, 0);
+        tlpMembersToolbar.Controls.Add(this.cmbFilterMemberRole, 1, 0);
+        tlpMembersToolbar.Controls.Add(pnlMembersSpacer, 2, 0);
+        tlpMembersToolbar.Controls.Add(this.btnRefreshMembers, 3, 0);
+        this.pnlMembersToolbar.Controls.Add(tlpMembersToolbar);
+
+        this.dgvMembers = new System.Windows.Forms.DataGridView
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false,
+            AllowUserToResizeRows = false,
+            AutoGenerateColumns = false,
+            AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill,
+            BackgroundColor = System.Drawing.Color.White,
+            BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle,
+            CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal,
+            ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None,
+            ColumnHeadersHeight = 36,
+            ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+            EnableHeadersVisualStyles = false,
+            GridColor = slate200,
+            MultiSelect = false,
+            ReadOnly = true,
+            RowHeadersVisible = false,
+            SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect
+        };
+        this.dgvMembers.RowTemplate.Height = 34;
+
+        this.dgvMembers.ColumnHeadersDefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle
+        {
+            BackColor = slate800,
+            ForeColor = System.Drawing.Color.White,
+            Font = fontLabel,
+            SelectionBackColor = slate800,
+            SelectionForeColor = System.Drawing.Color.White,
+            Padding = new System.Windows.Forms.Padding(6, 0, 6, 0)
+        };
+
+        this.dgvMembers.DefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle
+        {
+            BackColor = System.Drawing.Color.White,
+            ForeColor = slate900,
+            Font = fontRegular,
+            SelectionBackColor = System.Drawing.Color.FromArgb(209, 250, 229),
+            SelectionForeColor = System.Drawing.Color.FromArgb(15, 23, 42),
+            Padding = new System.Windows.Forms.Padding(6, 0, 6, 0)
+        };
+
+        this.dgvMembers.AlternatingRowsDefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle
+        {
+            BackColor = System.Drawing.Color.FromArgb(248, 250, 252)
+        };
+
+        var colMemberId = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colMemberId",
+            HeaderText = "ID",
+            DataPropertyName = "Id",
+            FillWeight = 8F,
+            MinimumWidth = 45
+        };
+        var colMemberName = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colMemberName",
+            HeaderText = "Nama Lengkap",
+            DataPropertyName = "Name",
+            FillWeight = 26F
+        };
+        var colMemberUsername = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colMemberUsername",
+            HeaderText = "Username",
+            DataPropertyName = "Username",
+            FillWeight = 18F
+        };
+        var colMemberEmail = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colMemberEmail",
+            HeaderText = "Email",
+            DataPropertyName = "Email",
+            FillWeight = 26F
+        };
+        var colMemberRole = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colMemberRole",
+            HeaderText = "Peran",
+            DataPropertyName = "RoleText",
+            FillWeight = 10F
+        };
+        colMemberRole.DefaultCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+        colMemberRole.HeaderCell.Style.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+
+        var colMemberCreated = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colMemberCreated",
+            HeaderText = "Tgl Daftar",
+            DataPropertyName = "CreatedAt",
+            FillWeight = 16F
+        };
+
+        this.dgvMembers.Columns.AddRange(
+            colMemberId,
+            colMemberName,
+            colMemberUsername,
+            colMemberEmail,
+            colMemberRole,
+            colMemberCreated);
+
+        // Reverse docking order
+        this.pnlMembersCard.Controls.Add(this.dgvMembers);
+        this.pnlMembersCard.Controls.Add(this.pnlMembersToolbar);
+        this.pnlMembersCard.Controls.Add(this.lblMembersAuthHint);
+        this.pnlMembersCard.Controls.Add(pnlMembersHeader);
+
+        // =====================================================================
+        // TAB CONTROL (Katalog Buku | Peminjaman | Daftar Member)
         // =====================================================================
         this.tabCatalog = new System.Windows.Forms.TabPage
         {
@@ -1121,6 +1359,15 @@ partial class MainForm
         };
         this.tabBorrowings.Controls.Add(this.pnlBorrowCard);
 
+        this.tabMembers = new System.Windows.Forms.TabPage
+        {
+            Text = "  Daftar Member  ",
+            BackColor = slate100,
+            Padding = new System.Windows.Forms.Padding(16),
+            UseVisualStyleBackColor = false
+        };
+        this.tabMembers.Controls.Add(this.pnlMembersCard);
+
         this.tabMain = new System.Windows.Forms.TabControl
         {
             Dock = System.Windows.Forms.DockStyle.Fill,
@@ -1129,6 +1376,7 @@ partial class MainForm
         };
         this.tabMain.TabPages.Add(this.tabCatalog);
         this.tabMain.TabPages.Add(this.tabBorrowings);
+        this.tabMain.TabPages.Add(this.tabMembers);
 
         // =====================================================================
         // FORM

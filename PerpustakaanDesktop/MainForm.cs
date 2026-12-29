@@ -8,6 +8,7 @@ public partial class MainForm : Form
 {
     private const string AllCategoriesLabel = "Semua Kategori";
     private const string AllBorrowStatusLabel = "Semua Status";
+    private const string AllRolesLabel = "Semua Peran";
 
     private static readonly HttpClient ImageHttpClient = new()
     {
@@ -21,11 +22,13 @@ public partial class MainForm : Form
     private Book? _selectedBook;
     private List<Borrowing> _borrowings = [];
     private Borrowing? _selectedBorrowing;
+    private List<User> _members = [];
     private bool _suppressFilterEvents;
     private bool _suppressSelectionEvents;
     private bool _suppressBorrowSelectionEvents;
     private bool _isLoadingBooks;
     private bool _isLoadingBorrowings;
+    private bool _isLoadingMembers;
     private bool _isSubmittingBook;
     private bool _isReturningBook;
     private CancellationTokenSource? _coverCts;
@@ -108,12 +111,22 @@ public partial class MainForm : Form
             {
                 await LoadBorrowingsAsync();
             }
+            else if (tabMain.SelectedTab == tabMembers && _api.IsAdmin)
+            {
+                await LoadMembersAsync();
+            }
         };
         cmbFilterBorrowStatus.SelectedIndexChanged += (_, _) => ApplyBorrowingFilter();
         btnRefreshBorrowings.Click += async (_, _) => await LoadBorrowingsAsync();
         btnReturnBook.Click += async (_, _) => await HandleReturnBookAsync();
         dgvBorrowings.SelectionChanged += (_, _) => HandleBorrowingSelectionChanged();
         dgvBorrowings.CellFormatting += HandleBorrowingCellFormatting;
+
+        // Daftar Member (Admin)
+        txtSearchMember.TextChanged += (_, _) => ApplyMemberFilter();
+        cmbFilterMemberRole.SelectedIndexChanged += (_, _) => ApplyMemberFilter();
+        btnRefreshMembers.Click += async (_, _) => await LoadMembersAsync();
+        dgvMembers.CellFormatting += HandleMemberCellFormatting;
     }
 
     // =========================================================================
@@ -155,7 +168,8 @@ public partial class MainForm : Form
             UpdateAuthUiState();
             UpdateFormModeState();
             await LoadBorrowingsAsync();
-            SetStatus($"Berhasil masuk sebagai Admin ({_api.CurrentUser!.Name}). Form kelola buku & peminjaman aktif.");
+            await LoadMembersAsync();
+            SetStatus($"Berhasil masuk sebagai Admin ({_api.CurrentUser!.Name}). Semua fitur admin aktif.");
         }
         finally
         {
@@ -168,6 +182,7 @@ public partial class MainForm : Form
         _api.ClearSession();
         txtPassword.Clear();
         ClearBorrowingsState();
+        ClearMembersState();
         UpdateAuthUiState();
         UpdateFormModeState();
         SetStatus("Anda telah keluar. Aplikasi kembali ke mode baca saja.");
@@ -704,6 +719,7 @@ public partial class MainForm : Form
         _api.ClearSession();
         txtPassword.Clear();
         ClearBorrowingsState();
+        ClearMembersState();
         UpdateAuthUiState();
         UpdateFormModeState();
         SetStatus(
@@ -949,6 +965,123 @@ public partial class MainForm : Form
     }
 
     // =========================================================================
+    // DAFTAR MEMBER / PENGGUNA (KHUSUS ADMIN)
+    // =========================================================================
+
+    private async Task LoadMembersAsync()
+    {
+        if (!_api.IsAdmin)
+        {
+            ClearMembersState();
+            if (tabMain.SelectedTab == tabMembers)
+            {
+                SetStatus("Masuk sebagai Admin untuk melihat daftar pengguna & member.", isError: true);
+            }
+            return;
+        }
+
+        if (_isLoadingMembers) return;
+        _isLoadingMembers = true;
+        btnRefreshMembers.Enabled = false;
+
+        try
+        {
+            SetStatus("Memuat daftar pengguna & member dari server...");
+            var res = await _api.GetUsersAsync();
+            if (res.StatusCode == 401)
+            {
+                HandleUnauthorized(res.Message);
+                return;
+            }
+
+            if (!res.Success || res.Data == null)
+            {
+                SetStatus(res.Message ?? "Gagal memuat daftar pengguna.", isError: true);
+                return;
+            }
+
+            _members = res.Data;
+            ApplyMemberFilter();
+
+            if (tabMain.SelectedTab == tabMembers)
+            {
+                SetStatus($"Berhasil memuat {_members.Count} pengguna.");
+            }
+        }
+        finally
+        {
+            _isLoadingMembers = false;
+            UpdateMemberActionState();
+        }
+    }
+
+    private void ApplyMemberFilter()
+    {
+        var query = txtSearchMember.Text.Trim();
+        var roleFilter = cmbFilterMemberRole.SelectedItem?.ToString() ?? AllRolesLabel;
+
+        var filtered = _members.Where(u =>
+        {
+            var matchRole = roleFilter == AllRolesLabel ||
+                            string.Equals(u.RoleText, roleFilter, StringComparison.OrdinalIgnoreCase);
+
+            var matchQuery = string.IsNullOrWhiteSpace(query) ||
+                             u.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                             u.Username.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                             u.Email.Contains(query, StringComparison.OrdinalIgnoreCase);
+
+            return matchRole && matchQuery;
+        }).ToList();
+
+        var adminCount = _members.Count(u => u.IsAdmin);
+        var memberCount = _members.Count - adminCount;
+        lblMembersSummary.Text = $"{_members.Count} pengguna • {adminCount} admin • {memberCount} member";
+
+        dgvMembers.DataSource = null;
+        dgvMembers.DataSource = filtered;
+        dgvMembers.ClearSelection();
+    }
+
+    private void HandleMemberCellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.RowIndex >= dgvMembers.Rows.Count || e.CellStyle == null) return;
+        if (dgvMembers.Rows[e.RowIndex].DataBoundItem is not User user) return;
+
+        _boldGridFont ??= new Font(dgvMembers.Font, FontStyle.Bold);
+
+        var colName = dgvMembers.Columns[e.ColumnIndex].Name;
+        if (colName == "colMemberRole")
+        {
+            e.CellStyle.ForeColor = user.IsAdmin
+                ? Color.FromArgb(180, 83, 9)
+                : Color.FromArgb(6, 95, 70);
+            e.CellStyle.Font = _boldGridFont;
+        }
+        else if (colName == "colMemberCreated" && string.IsNullOrWhiteSpace(user.CreatedAt))
+        {
+            e.Value = "-";
+            e.FormattingApplied = true;
+        }
+    }
+
+    private void ClearMembersState()
+    {
+        _members = [];
+        dgvMembers.DataSource = null;
+        lblMembersSummary.Text = "0 pengguna • 0 admin • 0 member";
+        UpdateMemberActionState();
+    }
+
+    private void UpdateMemberActionState()
+    {
+        var isAdmin = _api.IsAdmin;
+        lblMembersAuthHint.Visible = !isAdmin;
+        txtSearchMember.Enabled = isAdmin;
+        cmbFilterMemberRole.Enabled = isAdmin;
+        btnRefreshMembers.Enabled = isAdmin && !_isLoadingMembers;
+    }
+
+    // =========================================================================
     // HELPER STATUS & STATE UI
     // =========================================================================
 
@@ -976,6 +1109,7 @@ public partial class MainForm : Form
         btnDelete.Enabled = isAdmin && _selectedBook != null;
         lblAuthHint.Visible = !isAdmin;
         UpdateBorrowActionState();
+        UpdateMemberActionState();
     }
 
     private void UpdateFormModeState()
