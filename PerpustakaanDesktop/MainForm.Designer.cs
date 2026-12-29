@@ -43,6 +43,7 @@ partial class MainForm
     private System.Windows.Forms.Panel pnlBorrowToolbar = null!;
     private System.Windows.Forms.ComboBox cmbFilterBorrowStatus = null!;
     private System.Windows.Forms.Button btnRefreshBorrowings = null!;
+    private System.Windows.Forms.Button btnExportCsv = null!;
     private System.Windows.Forms.Button btnReturnBook = null!;
     private System.Windows.Forms.DataGridView dgvBorrowings = null!;
 
@@ -910,12 +911,13 @@ partial class MainForm
         var tlpBorrowToolbar = new System.Windows.Forms.TableLayoutPanel
         {
             Dock = System.Windows.Forms.DockStyle.Fill,
-            ColumnCount = 4,
+            ColumnCount = 5,
             RowCount = 1
         };
         tlpBorrowToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 220F));
         tlpBorrowToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
         tlpBorrowToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 116F));
+        tlpBorrowToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 130F));
         tlpBorrowToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 210F));
         tlpBorrowToolbar.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
 
@@ -953,6 +955,20 @@ partial class MainForm
         };
         this.btnRefreshBorrowings.FlatAppearance.BorderSize = 0;
 
+        this.btnExportCsv = new System.Windows.Forms.Button
+        {
+            Text = "Ekspor CSV",
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            BackColor = sky600,
+            ForeColor = System.Drawing.Color.White,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Margin = new System.Windows.Forms.Padding(0, 0, 8, 0),
+            Cursor = System.Windows.Forms.Cursors.Hand,
+            Enabled = false
+        };
+        this.btnExportCsv.FlatAppearance.BorderSize = 0;
+
         this.btnReturnBook = new System.Windows.Forms.Button
         {
             Text = "Verifikasi Pengembalian",
@@ -970,7 +986,8 @@ partial class MainForm
         tlpBorrowToolbar.Controls.Add(this.cmbFilterBorrowStatus, 0, 0);
         tlpBorrowToolbar.Controls.Add(pnlBorrowSpacer, 1, 0);
         tlpBorrowToolbar.Controls.Add(this.btnRefreshBorrowings, 2, 0);
-        tlpBorrowToolbar.Controls.Add(this.btnReturnBook, 3, 0);
+        tlpBorrowToolbar.Controls.Add(this.btnExportCsv, 3, 0);
+        tlpBorrowToolbar.Controls.Add(this.btnReturnBook, 4, 0);
         this.pnlBorrowToolbar.Controls.Add(tlpBorrowToolbar);
 
         this.dgvBorrowings = new System.Windows.Forms.DataGridView

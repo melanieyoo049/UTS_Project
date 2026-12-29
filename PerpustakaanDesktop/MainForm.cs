@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text;
 using PerpustakaanDesktop.Models;
 using PerpustakaanDesktop.Services;
 
@@ -118,6 +119,7 @@ public partial class MainForm : Form
         };
         cmbFilterBorrowStatus.SelectedIndexChanged += (_, _) => ApplyBorrowingFilter();
         btnRefreshBorrowings.Click += async (_, _) => await LoadBorrowingsAsync();
+        btnExportCsv.Click += (_, _) => HandleExportBorrowingsCsv();
         btnReturnBook.Click += async (_, _) => await HandleReturnBookAsync();
         dgvBorrowings.SelectionChanged += (_, _) => HandleBorrowingSelectionChanged();
         dgvBorrowings.CellFormatting += HandleBorrowingCellFormatting;
@@ -937,6 +939,78 @@ public partial class MainForm : Form
         }
     }
 
+    private void HandleExportBorrowingsCsv()
+    {
+        if (!_api.IsAdmin)
+        {
+            SetStatus("Masuk sebagai Admin untuk mengekspor laporan peminjaman.", isError: true);
+            return;
+        }
+
+        if (_borrowings.Count == 0)
+        {
+            SetStatus("Tidak ada data peminjaman untuk diekspor.", isError: true);
+            return;
+        }
+
+        using var saveDialog = new SaveFileDialog
+        {
+            Title = "Simpan Laporan Peminjaman (CSV)",
+            Filter = "File CSV (*.csv)|*.csv",
+            DefaultExt = "csv",
+            FileName = $"data_peminjaman_{DateTime.Now:yyyy-MM-dd}.csv"
+        };
+
+        if (saveDialog.ShowDialog(this) != DialogResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("No,Peminjam,Email,Judul Buku,Tanggal Pinjam,Tenggat Waktu,Tanggal Kembali,Status,Hari Terlambat,Denda (Rp)");
+
+            for (var i = 0; i < _borrowings.Count; i++)
+            {
+                var b = _borrowings[i];
+                var statusLabel = b.IsReturned
+                    ? "Dikembalikan"
+                    : (b.LateDays > 0 ? "Terlambat" : "Sedang Dipinjam");
+
+                var fields = new[]
+                {
+                    (i + 1).ToString(),
+                    EscapeCsv(b.UserName),
+                    EscapeCsv(b.UserEmail),
+                    EscapeCsv(b.BookTitle),
+                    EscapeCsv(string.IsNullOrWhiteSpace(b.BorrowDate) ? "-" : b.BorrowDate),
+                    EscapeCsv(string.IsNullOrWhiteSpace(b.DueDate) ? "-" : b.DueDate),
+                    EscapeCsv(string.IsNullOrWhiteSpace(b.ReturnDate) ? "-" : b.ReturnDate!),
+                    EscapeCsv(statusLabel),
+                    b.LateDays.ToString(),
+                    b.FineAmount.ToString()
+                };
+
+                sb.AppendLine(string.Join(",", fields));
+            }
+
+            // UTF-8 dengan BOM agar langsung terbaca rapi di Microsoft Excel
+            File.WriteAllText(saveDialog.FileName, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            SetStatus($"Laporan {_borrowings.Count} transaksi berhasil diekspor ke {Path.GetFileName(saveDialog.FileName)}.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Gagal mengekspor CSV: {ex.Message}", isError: true);
+        }
+    }
+
+    private static string EscapeCsv(string value)
+    {
+        var escaped = value.Replace("\"", "\"\"");
+        return $"\"{escaped}\"";
+    }
+
     private void ClearBorrowingsState()
     {
         _borrowings = [];
@@ -961,6 +1035,7 @@ public partial class MainForm : Form
         lblBorrowAuthHint.Visible = !isAdmin;
         cmbFilterBorrowStatus.Enabled = isAdmin && !_isReturningBook;
         btnRefreshBorrowings.Enabled = isAdmin && !_isLoadingBorrowings && !_isReturningBook;
+        btnExportCsv.Enabled = isAdmin && !_isReturningBook && _borrowings.Count > 0;
         btnReturnBook.Enabled = isAdmin && !_isReturningBook && _selectedBorrowing != null && !_selectedBorrowing.IsReturned;
     }
 
