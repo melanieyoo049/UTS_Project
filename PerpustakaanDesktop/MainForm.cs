@@ -7,6 +7,7 @@ namespace PerpustakaanDesktop;
 public partial class MainForm : Form
 {
     private const string AllCategoriesLabel = "Semua Kategori";
+    private const string AllBorrowStatusLabel = "Semua Status";
 
     private static readonly HttpClient ImageHttpClient = new()
     {
@@ -18,10 +19,17 @@ public partial class MainForm : Form
 
     private List<Book> _books = [];
     private Book? _selectedBook;
+    private List<Borrowing> _borrowings = [];
+    private Borrowing? _selectedBorrowing;
     private bool _suppressFilterEvents;
     private bool _suppressSelectionEvents;
+    private bool _suppressBorrowSelectionEvents;
     private bool _isLoadingBooks;
+    private bool _isLoadingBorrowings;
+    private bool _isSubmittingBook;
+    private bool _isReturningBook;
     private CancellationTokenSource? _coverCts;
+    private Font? _boldGridFont;
 
     public MainForm()
     {
@@ -43,6 +51,7 @@ public partial class MainForm : Form
             _searchDebounceTimer.Dispose();
             CancelPendingCoverLoad();
             ReplaceCoverImage(null);
+            _boldGridFont?.Dispose();
         };
 
         // Autentikasi Admin inline
@@ -85,6 +94,26 @@ public partial class MainForm : Form
 
         // Seleksi baris tabel -> Preview detail & isi form kanan
         dgvBooks.SelectionChanged += async (_, _) => await HandleBookSelectionChangedAsync();
+
+        // Aksi CRUD Buku (Panel kanan)
+        btnAdd.Click += async (_, _) => await HandleAddBookAsync();
+        btnUpdate.Click += async (_, _) => await HandleUpdateBookAsync();
+        btnDelete.Click += async (_, _) => await HandleDeleteBookAsync();
+        btnClear.Click += (_, _) => HandleClearForm();
+
+        // Tab navigasi & Peminjaman (Admin)
+        tabMain.SelectedIndexChanged += async (_, _) =>
+        {
+            if (tabMain.SelectedTab == tabBorrowings && _api.IsAdmin)
+            {
+                await LoadBorrowingsAsync();
+            }
+        };
+        cmbFilterBorrowStatus.SelectedIndexChanged += (_, _) => ApplyBorrowingFilter();
+        btnRefreshBorrowings.Click += async (_, _) => await LoadBorrowingsAsync();
+        btnReturnBook.Click += async (_, _) => await HandleReturnBookAsync();
+        dgvBorrowings.SelectionChanged += (_, _) => HandleBorrowingSelectionChanged();
+        dgvBorrowings.CellFormatting += HandleBorrowingCellFormatting;
     }
 
     // =========================================================================
@@ -125,7 +154,8 @@ public partial class MainForm : Form
             txtPassword.Clear();
             UpdateAuthUiState();
             UpdateFormModeState();
-            SetStatus($"Berhasil masuk sebagai Admin ({_api.CurrentUser!.Name}). Form kelola buku aktif.");
+            await LoadBorrowingsAsync();
+            SetStatus($"Berhasil masuk sebagai Admin ({_api.CurrentUser!.Name}). Form kelola buku & peminjaman aktif.");
         }
         finally
         {
@@ -137,6 +167,7 @@ public partial class MainForm : Form
     {
         _api.ClearSession();
         txtPassword.Clear();
+        ClearBorrowingsState();
         UpdateAuthUiState();
         UpdateFormModeState();
         SetStatus("Anda telah keluar. Aplikasi kembali ke mode baca saja.");
@@ -406,6 +437,518 @@ public partial class MainForm : Form
     }
 
     // =========================================================================
+    // CRUD BUKU (KHUSUS ADMIN)
+    // =========================================================================
+
+    private async Task HandleAddBookAsync()
+    {
+        if (_isSubmittingBook) return;
+        if (!_api.IsAdmin)
+        {
+            SetStatus("Masuk sebagai Admin terlebih dahulu untuk menambah buku.", isError: true);
+            return;
+        }
+
+        if (!TryBuildBookPayload(out var payload))
+        {
+            return;
+        }
+
+        SetBookSubmitting(true);
+        SetStatus($"Menambahkan buku \"{payload.Title}\" ke server...");
+
+        try
+        {
+            var res = await _api.CreateBookAsync(payload);
+            if (res.StatusCode == 401)
+            {
+                HandleUnauthorized(res.Message);
+                return;
+            }
+
+            if (!res.Success || res.Data == null)
+            {
+                SetStatus(res.Message ?? "Gagal menambahkan buku baru.", isError: true);
+                return;
+            }
+
+            var createdBook = res.Data;
+            await LoadCategoriesAsync();
+            await LoadBooksAsync(keepSelectedId: createdBook.Id);
+            SetStatus($"Buku \"{createdBook.Title}\" (ID #{createdBook.Id}) berhasil ditambahkan.");
+        }
+        finally
+        {
+            SetBookSubmitting(false);
+        }
+    }
+
+    private async Task HandleUpdateBookAsync()
+    {
+        if (_isSubmittingBook) return;
+        if (!_api.IsAdmin)
+        {
+            SetStatus("Masuk sebagai Admin terlebih dahulu untuk mengubah data buku.", isError: true);
+            return;
+        }
+
+        if (_selectedBook == null)
+        {
+            SetStatus("Pilih buku di tabel kiri terlebih dahulu sebelum menyimpan update.", isError: true);
+            return;
+        }
+
+        if (!TryBuildBookPayload(out var payload))
+        {
+            return;
+        }
+
+        var targetId = _selectedBook.Id;
+        SetBookSubmitting(true);
+        SetStatus($"Menyimpan perubahan untuk buku ID #{targetId}...");
+
+        try
+        {
+            var res = await _api.UpdateBookAsync(targetId, payload);
+            if (res.StatusCode == 401)
+            {
+                HandleUnauthorized(res.Message);
+                return;
+            }
+
+            if (!res.Success || res.Data == null)
+            {
+                SetStatus(res.Message ?? "Gagal memperbarui data buku.", isError: true);
+                return;
+            }
+
+            var updatedBook = res.Data;
+            await LoadCategoriesAsync();
+            await LoadBooksAsync(keepSelectedId: updatedBook.Id);
+            SetStatus($"Perubahan buku \"{updatedBook.Title}\" (ID #{updatedBook.Id}) berhasil disimpan.");
+        }
+        finally
+        {
+            SetBookSubmitting(false);
+        }
+    }
+
+    private async Task HandleDeleteBookAsync()
+    {
+        if (_isSubmittingBook) return;
+        if (!_api.IsAdmin)
+        {
+            SetStatus("Masuk sebagai Admin terlebih dahulu untuk menghapus buku.", isError: true);
+            return;
+        }
+
+        if (_selectedBook == null)
+        {
+            SetStatus("Pilih buku yang ingin dihapus di tabel kiri.", isError: true);
+            return;
+        }
+
+        var targetId = _selectedBook.Id;
+        var targetTitle = _selectedBook.Title;
+
+        var confirm = MessageBox.Show(
+            $"Yakin ingin menghapus buku \"{targetTitle}\" (ID #{targetId})?\nTindakan ini tidak dapat dibatalkan.",
+            "Konfirmasi Hapus Buku",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Warning,
+            MessageBoxDefaultButton.Button2);
+
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
+
+        SetBookSubmitting(true);
+        SetStatus($"Menghapus buku \"{targetTitle}\" (ID #{targetId})...");
+
+        try
+        {
+            var res = await _api.DeleteBookAsync(targetId);
+            if (res.StatusCode == 401)
+            {
+                HandleUnauthorized(res.Message);
+                return;
+            }
+
+            if (!res.Success)
+            {
+                SetStatus(res.Message ?? "Gagal menghapus buku.", isError: true);
+                return;
+            }
+
+            ResetFormForNewEntry();
+            await LoadCategoriesAsync();
+            await LoadBooksAsync();
+            SetStatus($"Buku \"{targetTitle}\" (ID #{targetId}) berhasil dihapus.");
+        }
+        finally
+        {
+            SetBookSubmitting(false);
+        }
+    }
+
+    private void HandleClearForm()
+    {
+        ResetFormForNewEntry();
+        SetStatus("Form dibersihkan. Mode tambah buku baru aktif.");
+    }
+
+    private bool TryBuildBookPayload(out BookPayload payload)
+    {
+        payload = new BookPayload();
+
+        var title = txtTitle.Text.Trim();
+        var author = txtAuthor.Text.Trim();
+        var category = cmbCategory.Text.Trim();
+        var coverUrl = txtCoverUrl.Text.Trim();
+        var description = txtDescription.Text.Trim();
+        var stock = (int)numStock.Value;
+
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            SetStatus("Judul buku wajib diisi.", isError: true);
+            txtTitle.Focus();
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(author))
+        {
+            SetStatus("Penulis / pengarang wajib diisi.", isError: true);
+            txtAuthor.Focus();
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(category))
+        {
+            SetStatus("Kategori buku wajib diisi atau dipilih.", isError: true);
+            cmbCategory.Focus();
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(coverUrl) &&
+            (!Uri.TryCreate(coverUrl, UriKind.Absolute, out var coverUri) ||
+             (coverUri.Scheme != Uri.UriSchemeHttp && coverUri.Scheme != Uri.UriSchemeHttps)))
+        {
+            SetStatus("URL cover harus diawali http:// atau https:// (atau kosongkan).", isError: true);
+            txtCoverUrl.Focus();
+            return false;
+        }
+
+        payload = new BookPayload
+        {
+            Title = title,
+            Author = author,
+            Category = category,
+            Stock = stock,
+            CoverUrl = coverUrl,
+            Description = description
+        };
+        return true;
+    }
+
+    private void ResetFormForNewEntry()
+    {
+        _selectedBook = null;
+
+        _suppressSelectionEvents = true;
+        try
+        {
+            dgvBooks.ClearSelection();
+        }
+        finally
+        {
+            _suppressSelectionEvents = false;
+        }
+
+        txtTitle.Clear();
+        txtAuthor.Clear();
+        cmbCategory.Text = string.Empty;
+        numStock.Value = Math.Clamp(1, (int)numStock.Minimum, (int)numStock.Maximum);
+        txtCoverUrl.Clear();
+        txtDescription.Clear();
+
+        ResetPreviewPanel();
+        UpdateFormModeState();
+
+        if (_api.IsAdmin && txtTitle.Enabled)
+        {
+            txtTitle.Focus();
+        }
+    }
+
+    private void SetBookSubmitting(bool isSubmitting)
+    {
+        _isSubmittingBook = isSubmitting;
+        var canEdit = _api.IsAdmin && !isSubmitting;
+
+        txtTitle.Enabled = canEdit;
+        txtAuthor.Enabled = canEdit;
+        cmbCategory.Enabled = canEdit;
+        numStock.Enabled = canEdit;
+        txtCoverUrl.Enabled = canEdit;
+        txtDescription.Enabled = canEdit;
+        btnAdd.Enabled = canEdit;
+        btnUpdate.Enabled = canEdit && _selectedBook != null;
+        btnDelete.Enabled = canEdit && _selectedBook != null;
+        btnClear.Enabled = !isSubmitting;
+        dgvBooks.Enabled = !isSubmitting;
+    }
+
+    private void HandleUnauthorized(string? serverMessage)
+    {
+        _api.ClearSession();
+        txtPassword.Clear();
+        ClearBorrowingsState();
+        UpdateAuthUiState();
+        UpdateFormModeState();
+        SetStatus(
+            string.IsNullOrWhiteSpace(serverMessage)
+                ? "Sesi Admin berakhir. Silakan login kembali."
+                : $"{serverMessage} Silakan login kembali.",
+            isError: true);
+    }
+
+    // =========================================================================
+    // PEMINJAMAN & PENGEMBALIAN + DENDA (KHUSUS ADMIN)
+    // =========================================================================
+
+    private async Task LoadBorrowingsAsync(int? keepSelectedId = null)
+    {
+        if (!_api.IsAdmin)
+        {
+            ClearBorrowingsState();
+            if (tabMain.SelectedTab == tabBorrowings)
+            {
+                SetStatus("Masuk sebagai Admin untuk melihat transaksi peminjaman.", isError: true);
+            }
+            return;
+        }
+
+        if (_isLoadingBorrowings) return;
+        _isLoadingBorrowings = true;
+        btnRefreshBorrowings.Enabled = false;
+
+        try
+        {
+            SetStatus("Memuat transaksi peminjaman dari server...");
+            var res = await _api.GetAllBorrowingsAsync();
+            if (res.StatusCode == 401)
+            {
+                HandleUnauthorized(res.Message);
+                return;
+            }
+
+            if (!res.Success || res.Data == null)
+            {
+                SetStatus(res.Message ?? "Gagal memuat data peminjaman.", isError: true);
+                return;
+            }
+
+            _borrowings = res.Data;
+            ApplyBorrowingFilter(keepSelectedId);
+
+            if (tabMain.SelectedTab == tabBorrowings)
+            {
+                SetStatus($"Berhasil memuat {_borrowings.Count} transaksi peminjaman.");
+            }
+        }
+        finally
+        {
+            _isLoadingBorrowings = false;
+            btnRefreshBorrowings.Enabled = _api.IsAdmin && !_isReturningBook;
+        }
+    }
+
+    private void ApplyBorrowingFilter(int? keepSelectedId = null)
+    {
+        var filter = cmbFilterBorrowStatus.SelectedItem?.ToString() ?? AllBorrowStatusLabel;
+        var filtered = filter == AllBorrowStatusLabel
+            ? _borrowings
+            : _borrowings.Where(b => string.Equals(b.StatusText, filter, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        var activeCount = _borrowings.Count(b => !b.IsReturned);
+        var lateCount = _borrowings.Count(b => !b.IsReturned && b.LateDays > 0);
+        var totalFine = _borrowings.Where(b => !b.IsReturned).Sum(b => b.FineAmount);
+        lblBorrowSummary.Text = totalFine > 0
+            ? $"{_borrowings.Count} transaksi • {activeCount} aktif • {lateCount} telat (Rp {totalFine:N0})"
+            : $"{_borrowings.Count} transaksi • {activeCount} aktif • {lateCount} terlambat";
+
+        _suppressBorrowSelectionEvents = true;
+        try
+        {
+            dgvBorrowings.DataSource = null;
+            dgvBorrowings.DataSource = filtered;
+            dgvBorrowings.ClearSelection();
+
+            _selectedBorrowing = null;
+            if (keepSelectedId.HasValue)
+            {
+                foreach (DataGridViewRow row in dgvBorrowings.Rows)
+                {
+                    if (row.DataBoundItem is Borrowing b && b.Id == keepSelectedId.Value)
+                    {
+                        row.Selected = true;
+                        _selectedBorrowing = b;
+                        break;
+                    }
+                }
+            }
+        }
+        finally
+        {
+            _suppressBorrowSelectionEvents = false;
+        }
+
+        UpdateBorrowActionState();
+    }
+
+    private void HandleBorrowingSelectionChanged()
+    {
+        if (_suppressBorrowSelectionEvents) return;
+
+        _selectedBorrowing = dgvBorrowings.SelectedRows.Count > 0 &&
+                             dgvBorrowings.SelectedRows[0].DataBoundItem is Borrowing b
+            ? b
+            : null;
+
+        UpdateBorrowActionState();
+    }
+
+    private async Task HandleReturnBookAsync()
+    {
+        if (_isReturningBook) return;
+        if (!_api.IsAdmin)
+        {
+            SetStatus("Masuk sebagai Admin untuk memverifikasi pengembalian buku.", isError: true);
+            return;
+        }
+
+        if (_selectedBorrowing == null || _selectedBorrowing.IsReturned)
+        {
+            SetStatus("Pilih transaksi peminjaman yang masih aktif (belum dikembalikan).", isError: true);
+            return;
+        }
+
+        var borrow = _selectedBorrowing;
+        var fineInfo = borrow.FineAmount > 0
+            ? $"\n\nPerhatian: Terlambat {borrow.LateDays} hari — Denda: {borrow.FineText}"
+            : "\n\nTepat waktu (tidak ada denda).";
+
+        var confirm = MessageBox.Show(
+            $"Verifikasi pengembalian buku berikut?\n\nPeminjam: {borrow.UserName}\nBuku: {borrow.BookTitle}\nTenggat: {borrow.DueDate}{fineInfo}",
+            "Konfirmasi Pengembalian Buku",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2);
+
+        if (confirm != DialogResult.Yes)
+        {
+            return;
+        }
+
+        _isReturningBook = true;
+        UpdateBorrowActionState();
+        dgvBorrowings.Enabled = false;
+        SetStatus($"Memverifikasi pengembalian transaksi #{borrow.Id}...");
+
+        try
+        {
+            var res = await _api.ReturnBookAsync(borrow.Id);
+            if (res.StatusCode == 401)
+            {
+                HandleUnauthorized(res.Message);
+                return;
+            }
+
+            if (!res.Success)
+            {
+                SetStatus(res.Message ?? "Gagal memverifikasi pengembalian buku.", isError: true);
+                return;
+            }
+
+            await LoadBorrowingsAsync(keepSelectedId: borrow.Id);
+            await LoadBooksAsync(keepSelectedId: _selectedBook?.Id);
+            SetStatus($"Pengembalian \"{borrow.BookTitle}\" oleh {borrow.UserName} terverifikasi. Stok buku diperbarui.");
+        }
+        finally
+        {
+            _isReturningBook = false;
+            dgvBorrowings.Enabled = true;
+            UpdateBorrowActionState();
+        }
+    }
+
+    private void HandleBorrowingCellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
+    {
+        if (e.RowIndex < 0 || e.RowIndex >= dgvBorrowings.Rows.Count || e.CellStyle == null) return;
+        if (dgvBorrowings.Rows[e.RowIndex].DataBoundItem is not Borrowing borrow) return;
+
+        _boldGridFont ??= new Font(dgvBorrowings.Font, FontStyle.Bold);
+
+        var colName = dgvBorrowings.Columns[e.ColumnIndex].Name;
+        if (colName == "colBorrowStatus")
+        {
+            if (borrow.IsReturned)
+            {
+                e.CellStyle.ForeColor = Color.FromArgb(6, 95, 70);
+                e.CellStyle.Font = _boldGridFont;
+            }
+            else if (borrow.LateDays > 0)
+            {
+                e.CellStyle.ForeColor = Color.FromArgb(190, 18, 60);
+                e.CellStyle.Font = _boldGridFont;
+            }
+            else
+            {
+                e.CellStyle.ForeColor = Color.FromArgb(3, 105, 161);
+                e.CellStyle.Font = _boldGridFont;
+            }
+        }
+        else if (colName == "colFineText" && borrow.FineAmount > 0)
+        {
+            e.CellStyle.ForeColor = Color.FromArgb(190, 18, 60);
+            e.CellStyle.Font = _boldGridFont;
+        }
+        else if (colName == "colReturnDate" && string.IsNullOrWhiteSpace(borrow.ReturnDate))
+        {
+            e.Value = "-";
+            e.FormattingApplied = true;
+        }
+    }
+
+    private void ClearBorrowingsState()
+    {
+        _borrowings = [];
+        _selectedBorrowing = null;
+        _suppressBorrowSelectionEvents = true;
+        try
+        {
+            dgvBorrowings.DataSource = null;
+        }
+        finally
+        {
+            _suppressBorrowSelectionEvents = false;
+        }
+
+        lblBorrowSummary.Text = "0 transaksi • 0 aktif • 0 terlambat";
+        UpdateBorrowActionState();
+    }
+
+    private void UpdateBorrowActionState()
+    {
+        var isAdmin = _api.IsAdmin;
+        lblBorrowAuthHint.Visible = !isAdmin;
+        cmbFilterBorrowStatus.Enabled = isAdmin && !_isReturningBook;
+        btnRefreshBorrowings.Enabled = isAdmin && !_isLoadingBorrowings && !_isReturningBook;
+        btnReturnBook.Enabled = isAdmin && !_isReturningBook && _selectedBorrowing != null && !_selectedBorrowing.IsReturned;
+    }
+
+    // =========================================================================
     // HELPER STATUS & STATE UI
     // =========================================================================
 
@@ -432,6 +975,7 @@ public partial class MainForm : Form
         btnUpdate.Enabled = isAdmin && _selectedBook != null;
         btnDelete.Enabled = isAdmin && _selectedBook != null;
         lblAuthHint.Visible = !isAdmin;
+        UpdateBorrowActionState();
     }
 
     private void UpdateFormModeState()
@@ -449,8 +993,8 @@ public partial class MainForm : Form
             lblModeBadge.ForeColor = Color.FromArgb(3, 105, 161);
         }
 
-        btnUpdate.Enabled = _api.IsAdmin && _selectedBook != null;
-        btnDelete.Enabled = _api.IsAdmin && _selectedBook != null;
+        btnUpdate.Enabled = _api.IsAdmin && !_isSubmittingBook && _selectedBook != null;
+        btnDelete.Enabled = _api.IsAdmin && !_isSubmittingBook && _selectedBook != null;
     }
 
     private void SetStatus(string message, bool isError = false)

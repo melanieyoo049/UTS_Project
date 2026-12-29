@@ -118,6 +118,18 @@ public class ApiService
         return SendJsonAsync<BasicApiResponse>(HttpMethod.Delete, $"/books/{id}", includeAuth: true);
     }
 
+    // --- Transaksi Peminjaman (Khusus Admin) ---
+
+    public Task<ApiResponse<List<Borrowing>>> GetAllBorrowingsAsync()
+    {
+        return SendJsonAsync<ApiResponse<List<Borrowing>>>(HttpMethod.Get, "/borrowings", includeAuth: true);
+    }
+
+    public Task<BasicApiResponse> ReturnBookAsync(int borrowId)
+    {
+        return SendJsonAsync<BasicApiResponse>(HttpMethod.Put, $"/borrowings/{borrowId}/return", includeAuth: true);
+    }
+
     // --- Helper HTTP ---
 
     private async Task<T> SendJsonAsync<T>(

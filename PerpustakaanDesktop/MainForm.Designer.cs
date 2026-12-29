@@ -18,6 +18,22 @@ partial class MainForm
     private System.Windows.Forms.Label lblUserBadge = null!;
     private System.Windows.Forms.Button btnLogout = null!;
 
+    // Tab Navigasi Utama
+    private System.Windows.Forms.TabControl tabMain = null!;
+    private System.Windows.Forms.TabPage tabCatalog = null!;
+    private System.Windows.Forms.TabPage tabBorrowings = null!;
+
+    // Tab 2: Peminjaman & Pengembalian (Admin)
+    private System.Windows.Forms.Panel pnlBorrowCard = null!;
+    private System.Windows.Forms.Label lblBorrowHeading = null!;
+    private System.Windows.Forms.Label lblBorrowSummary = null!;
+    private System.Windows.Forms.Label lblBorrowAuthHint = null!;
+    private System.Windows.Forms.Panel pnlBorrowToolbar = null!;
+    private System.Windows.Forms.ComboBox cmbFilterBorrowStatus = null!;
+    private System.Windows.Forms.Button btnRefreshBorrowings = null!;
+    private System.Windows.Forms.Button btnReturnBook = null!;
+    private System.Windows.Forms.DataGridView dgvBorrowings = null!;
+
     // Main Single-Screen Workspace (Master Left | Detail+Form Right)
     private System.Windows.Forms.TableLayoutPanel tlpWorkspace = null!;
 
@@ -822,16 +838,309 @@ partial class MainForm
         this.tlpWorkspace.Controls.Add(this.pnlDetailCard, 1, 0);
 
         // =====================================================================
+        // TAB 2: PEMINJAMAN & PENGEMBALIAN (ADMIN)
+        // =====================================================================
+        this.pnlBorrowCard = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            BackColor = System.Drawing.Color.White,
+            Padding = new System.Windows.Forms.Padding(16),
+            BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle
+        };
+
+        var pnlBorrowHeader = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Top,
+            Height = 32
+        };
+
+        this.lblBorrowHeading = new System.Windows.Forms.Label
+        {
+            Text = "Transaksi Peminjaman & Pengembalian",
+            UseMnemonic = false,
+            ForeColor = slate900,
+            Font = fontSection,
+            Dock = System.Windows.Forms.DockStyle.Left,
+            Width = 380,
+            TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        };
+
+        this.lblBorrowSummary = new System.Windows.Forms.Label
+        {
+            Text = "0 transaksi • 0 aktif • 0 terlambat",
+            ForeColor = slate500,
+            Font = fontSmall,
+            Dock = System.Windows.Forms.DockStyle.Right,
+            Width = 340,
+            TextAlign = System.Drawing.ContentAlignment.MiddleRight
+        };
+
+        pnlBorrowHeader.Controls.Add(this.lblBorrowHeading);
+        pnlBorrowHeader.Controls.Add(this.lblBorrowSummary);
+
+        this.lblBorrowAuthHint = new System.Windows.Forms.Label
+        {
+            Text = "⚠ Masuk sebagai Admin di bar atas untuk melihat transaksi peminjaman dan memverifikasi pengembalian.",
+            ForeColor = System.Drawing.Color.FromArgb(180, 83, 9),
+            Font = fontSmall,
+            Dock = System.Windows.Forms.DockStyle.Top,
+            Height = 24,
+            TextAlign = System.Drawing.ContentAlignment.MiddleLeft
+        };
+
+        this.pnlBorrowToolbar = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Top,
+            Height = 46,
+            Padding = new System.Windows.Forms.Padding(0, 6, 0, 8)
+        };
+
+        var tlpBorrowToolbar = new System.Windows.Forms.TableLayoutPanel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            ColumnCount = 4,
+            RowCount = 1
+        };
+        tlpBorrowToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 220F));
+        tlpBorrowToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+        tlpBorrowToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 116F));
+        tlpBorrowToolbar.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Absolute, 210F));
+        tlpBorrowToolbar.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+
+        this.cmbFilterBorrowStatus = new System.Windows.Forms.ComboBox
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList,
+            Font = fontRegular,
+            Margin = new System.Windows.Forms.Padding(0, 2, 8, 0)
+        };
+        this.cmbFilterBorrowStatus.Items.AddRange(new object[]
+        {
+            "Semua Status",
+            "Dipinjam",
+            "Terlambat",
+            "Dikembalikan"
+        });
+        this.cmbFilterBorrowStatus.SelectedIndex = 0;
+
+        var pnlBorrowSpacer = new System.Windows.Forms.Panel
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill
+        };
+
+        this.btnRefreshBorrowings = new System.Windows.Forms.Button
+        {
+            Text = "Segarkan",
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            BackColor = slate800,
+            ForeColor = System.Drawing.Color.White,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Margin = new System.Windows.Forms.Padding(0, 0, 8, 0),
+            Cursor = System.Windows.Forms.Cursors.Hand
+        };
+        this.btnRefreshBorrowings.FlatAppearance.BorderSize = 0;
+
+        this.btnReturnBook = new System.Windows.Forms.Button
+        {
+            Text = "Verifikasi Pengembalian",
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            BackColor = emerald500,
+            ForeColor = slate900,
+            FlatStyle = System.Windows.Forms.FlatStyle.Flat,
+            Font = fontButton,
+            Margin = new System.Windows.Forms.Padding(0),
+            Cursor = System.Windows.Forms.Cursors.Hand,
+            Enabled = false
+        };
+        this.btnReturnBook.FlatAppearance.BorderSize = 0;
+
+        tlpBorrowToolbar.Controls.Add(this.cmbFilterBorrowStatus, 0, 0);
+        tlpBorrowToolbar.Controls.Add(pnlBorrowSpacer, 1, 0);
+        tlpBorrowToolbar.Controls.Add(this.btnRefreshBorrowings, 2, 0);
+        tlpBorrowToolbar.Controls.Add(this.btnReturnBook, 3, 0);
+        this.pnlBorrowToolbar.Controls.Add(tlpBorrowToolbar);
+
+        this.dgvBorrowings = new System.Windows.Forms.DataGridView
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            AllowUserToAddRows = false,
+            AllowUserToDeleteRows = false,
+            AllowUserToResizeRows = false,
+            AutoGenerateColumns = false,
+            AutoSizeColumnsMode = System.Windows.Forms.DataGridViewAutoSizeColumnsMode.Fill,
+            BackgroundColor = System.Drawing.Color.White,
+            BorderStyle = System.Windows.Forms.BorderStyle.FixedSingle,
+            CellBorderStyle = System.Windows.Forms.DataGridViewCellBorderStyle.SingleHorizontal,
+            ColumnHeadersBorderStyle = System.Windows.Forms.DataGridViewHeaderBorderStyle.None,
+            ColumnHeadersHeight = 36,
+            ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
+            EnableHeadersVisualStyles = false,
+            GridColor = slate200,
+            MultiSelect = false,
+            ReadOnly = true,
+            RowHeadersVisible = false,
+            SelectionMode = System.Windows.Forms.DataGridViewSelectionMode.FullRowSelect
+        };
+        this.dgvBorrowings.RowTemplate.Height = 34;
+
+        this.dgvBorrowings.ColumnHeadersDefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle
+        {
+            BackColor = slate800,
+            ForeColor = System.Drawing.Color.White,
+            Font = fontLabel,
+            SelectionBackColor = slate800,
+            SelectionForeColor = System.Drawing.Color.White,
+            Padding = new System.Windows.Forms.Padding(6, 0, 6, 0)
+        };
+
+        this.dgvBorrowings.DefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle
+        {
+            BackColor = System.Drawing.Color.White,
+            ForeColor = slate900,
+            Font = fontRegular,
+            SelectionBackColor = System.Drawing.Color.FromArgb(209, 250, 229),
+            SelectionForeColor = slate900,
+            Padding = new System.Windows.Forms.Padding(6, 0, 6, 0)
+        };
+
+        this.dgvBorrowings.AlternatingRowsDefaultCellStyle = new System.Windows.Forms.DataGridViewCellStyle
+        {
+            BackColor = System.Drawing.Color.FromArgb(248, 250, 252)
+        };
+
+        var colBorrowId = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colBorrowId",
+            HeaderText = "ID",
+            DataPropertyName = "Id",
+            FillWeight = 6F,
+            MinimumWidth = 42
+        };
+        var colBorrowUser = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colBorrowUser",
+            HeaderText = "Peminjam",
+            DataPropertyName = "UserName",
+            FillWeight = 16F
+        };
+        var colBorrowBook = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colBorrowBook",
+            HeaderText = "Judul Buku",
+            DataPropertyName = "BookTitle",
+            FillWeight = 24F
+        };
+        var colBorrowDate = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colBorrowDate",
+            HeaderText = "Tgl Pinjam",
+            DataPropertyName = "BorrowDate",
+            FillWeight = 10F
+        };
+        var colDueDate = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colDueDate",
+            HeaderText = "Tenggat",
+            DataPropertyName = "DueDate",
+            FillWeight = 10F
+        };
+        var colReturnDate = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colReturnDate",
+            HeaderText = "Tgl Kembali",
+            DataPropertyName = "ReturnDate",
+            FillWeight = 10F
+        };
+        var colBorrowStatus = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colBorrowStatus",
+            HeaderText = "Status",
+            DataPropertyName = "StatusText",
+            FillWeight = 10F
+        };
+        colBorrowStatus.DefaultCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+        colBorrowStatus.HeaderCell.Style.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+
+        var colLateDays = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colLateDays",
+            HeaderText = "Telat (hr)",
+            DataPropertyName = "LateDays",
+            FillWeight = 7F,
+            MinimumWidth = 62
+        };
+        colLateDays.DefaultCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+        colLateDays.HeaderCell.Style.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleCenter;
+
+        var colFineText = new System.Windows.Forms.DataGridViewTextBoxColumn
+        {
+            Name = "colFineText",
+            HeaderText = "Denda",
+            DataPropertyName = "FineText",
+            FillWeight = 11F,
+            MinimumWidth = 86
+        };
+        colFineText.DefaultCellStyle.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+        colFineText.HeaderCell.Style.Alignment = System.Windows.Forms.DataGridViewContentAlignment.MiddleRight;
+
+        this.dgvBorrowings.Columns.AddRange(
+            colBorrowId,
+            colBorrowUser,
+            colBorrowBook,
+            colBorrowDate,
+            colDueDate,
+            colReturnDate,
+            colBorrowStatus,
+            colLateDays,
+            colFineText);
+
+        // Reverse docking order so Fill occupies space below Top controls
+        this.pnlBorrowCard.Controls.Add(this.dgvBorrowings);
+        this.pnlBorrowCard.Controls.Add(this.pnlBorrowToolbar);
+        this.pnlBorrowCard.Controls.Add(this.lblBorrowAuthHint);
+        this.pnlBorrowCard.Controls.Add(pnlBorrowHeader);
+
+        // =====================================================================
+        // TAB CONTROL (Katalog Buku | Peminjaman)
+        // =====================================================================
+        this.tabCatalog = new System.Windows.Forms.TabPage
+        {
+            Text = "  Katalog Buku  ",
+            BackColor = slate100,
+            UseVisualStyleBackColor = false
+        };
+        this.tabCatalog.Controls.Add(this.tlpWorkspace);
+
+        this.tabBorrowings = new System.Windows.Forms.TabPage
+        {
+            Text = "  Peminjaman  ",
+            BackColor = slate100,
+            Padding = new System.Windows.Forms.Padding(16),
+            UseVisualStyleBackColor = false
+        };
+        this.tabBorrowings.Controls.Add(this.pnlBorrowCard);
+
+        this.tabMain = new System.Windows.Forms.TabControl
+        {
+            Dock = System.Windows.Forms.DockStyle.Fill,
+            Font = fontButton,
+            Padding = new System.Drawing.Point(12, 6)
+        };
+        this.tabMain.TabPages.Add(this.tabCatalog);
+        this.tabMain.TabPages.Add(this.tabBorrowings);
+
+        // =====================================================================
         // FORM
         // =====================================================================
         this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
         this.BackColor = slate100;
-        this.ClientSize = new System.Drawing.Size(1240, 720);
-        this.MinimumSize = new System.Drawing.Size(1020, 660);
+        this.ClientSize = new System.Drawing.Size(1240, 740);
+        this.MinimumSize = new System.Drawing.Size(1020, 680);
         this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
         this.Text = "Sistem Manajemen Perpustakaan — Desktop";
 
-        this.Controls.Add(this.tlpWorkspace);
+        this.Controls.Add(this.tabMain);
         this.Controls.Add(this.pnlStatusBar);
         this.Controls.Add(this.pnlHeader);
     }
